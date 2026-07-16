@@ -4,7 +4,7 @@ Tags: blog, content, import, publishing, webhook
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 1.0.9
+Stable tag: 1.0.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,7 +19,7 @@ Auto Blogger is a connector plugin for the [Auto Blogger](https://auto-blogger.a
 * Sign in to Auto Blogger from WordPress and approve access for your site
 * Matches your site URL to your Auto Blogger websites, or lets you add this site during setup
 * Registers a secure webhook so new posts arrive when they are published
-* Imports title, content, slug, SEO metadata, and featured images
+* Imports title, content, slug, SEO metadata, featured images, and audio narration
 * Sets attachment alt text and media title when Auto Blogger provides them
 * Optional cache revalidation when Seraphinite Accelerator is already installed
 
@@ -72,10 +72,10 @@ Data sent to Auto Blogger includes:
 Data received from Auto Blogger includes:
 
 * Account and website information shown on the settings screen
-* Published post payloads delivered to your site's webhook endpoint (title, HTML content, slug, SEO fields, and image URLs)
+* Published post payloads delivered to your site's webhook endpoint (title, HTML content, slug, SEO fields, image URLs, and audio narration URLs)
 * OAuth client configuration required to start sign-in
 
-Image files referenced in a post are downloaded from the URLs provided in the webhook payload and stored in your WordPress media library.
+Image and audio files referenced in a post are downloaded from the URLs provided in the webhook payload and stored in your WordPress media library.
 
 No data is sent to Auto Blogger until you click **Connect to Auto Blogger** or use another action on the settings page that requires the service.
 
@@ -88,6 +88,9 @@ The plugin maintains an optional webhook run log on your site so administrators 
 By connecting to Auto Blogger you agree to Auto Blogger's [terms of use](https://auto-blogger.ai/terms) and [privacy policy](https://auto-blogger.ai/privacy). Auto Blogger is responsible for how it processes data on its service; this plugin only transfers data you authorize by connecting and registering a webhook.
 
 == Changelog ==
+
+= 1.0.10 =
+* Download audio narration into the media library and embed a player at the top of imported posts with a "Listen to this article" heading.
 
 = 1.0.9 =
 * Inital Release

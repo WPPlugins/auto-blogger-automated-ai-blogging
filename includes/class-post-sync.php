@@ -101,6 +101,11 @@ final class Auto_Blogger_Post_Sync
             $this->mediaImport->importFeaturedImage($postId, $images);
         }
 
+        $audio = $post['audio'] ?? null;
+        if (is_array($audio)) {
+            $this->mediaImport->importAudioNarration($postId, $audio);
+        }
+
         Auto_Blogger_Settings::appendRunLog('Imported post '.$externalId.' as WP #'.$postId.'.');
 
         if ($purgeCache) {
