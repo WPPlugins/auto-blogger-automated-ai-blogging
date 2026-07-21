@@ -4,7 +4,7 @@ Tags: blog, content, import, publishing, webhook
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 1.0.10
+Stable tag: 1.0.11
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -88,6 +88,9 @@ The plugin maintains an optional webhook run log on your site so administrators 
 By connecting to Auto Blogger you agree to Auto Blogger's [terms of use](https://auto-blogger.ai/terms) and [privacy policy](https://auto-blogger.ai/privacy). Auto Blogger is responsible for how it processes data on its service; this plugin only transfers data you authorize by connecting and registering a webhook.
 
 == Changelog ==
+
+= 1.0.11 =
+* Release 1.0.11.
 
 = 1.0.10 =
 * Download audio narration into the media library and embed a player at the top of imported posts with a "Listen to this article" heading.
