@@ -4,7 +4,7 @@ Tags: blog, content, import, publishing, webhook
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 1.0.16
+Stable tag: 1.0.17
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,8 +89,8 @@ By connecting to Auto Blogger you agree to Auto Blogger's [terms of use](https:/
 
 == Changelog ==
 
-= 1.0.16 =
-* Release 1.0.16.
+= 1.0.17 =
+* Release 1.0.17.
 
 = 1.0.10 =
 * Download audio narration into the media library and embed a player at the top of imported posts with a "Listen to this article" heading.
