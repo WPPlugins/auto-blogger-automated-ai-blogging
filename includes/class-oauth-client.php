@@ -156,7 +156,7 @@ final class Auto_Blogger_OAuth_Client
         if (is_array($cached)) {
             return $cached;
         }
-        $response = wp_remote_get($base.'/api/wordpress/oauth-config', [
+        $response = wp_remote_get($base.'/oauth/wordpress/oauth-config', [
             'timeout' => 15,
             'headers' => ['Accept' => 'application/json'],
         ]);
