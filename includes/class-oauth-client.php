@@ -10,16 +10,6 @@ final class Auto_Blogger_OAuth_Client
 {
     private const CONFIG_CACHE_TTL = DAY_IN_SECONDS;
 
-    public const REFRESH_CRON_HOOK = 'auto_blogger_refresh_token';
-
-    private const REFRESH_LOCK_KEY = 'auto_blogger_refresh_lock';
-
-    /**
-     * Refresh this far ahead of expiry from cron, so the refresh token is rotated
-     * long before it expires even when nobody opens the settings page.
-     */
-    private const PROACTIVE_REFRESH_WINDOW = 3 * DAY_IN_SECONDS;
-
     public function authorizationUrl(): string
     {
         $verifier = $this->generateCodeVerifier();
@@ -91,12 +81,12 @@ final class Auto_Blogger_OAuth_Client
         ];
     }
 
-    public function refreshTokenIfNeeded(int $refreshWindow = 120): bool
+    public function refreshTokenIfNeeded(): bool
     {
         $settings = Auto_Blogger_Settings::get();
         $expiresAt = (int) ($settings['expires_at'] ?? 0);
 
-        if ($expiresAt > time() + $refreshWindow) {
+        if ($expiresAt > time() + 120) {
             return true;
         }
 
@@ -110,51 +100,8 @@ final class Auto_Blogger_OAuth_Client
             return false;
         }
 
-        if (! $this->acquireRefreshLock()) {
-            return $this->hasUnexpiredAccessToken();
-        }
-
-        try {
-            $settings = Auto_Blogger_Settings::get(fresh: true);
-            if ((int) ($settings['expires_at'] ?? 0) > time() + $refreshWindow) {
-                return true;
-            }
-
-            $refreshToken = (string) ($settings['refresh_token'] ?? '');
-            if ($refreshToken === '') {
-                return false;
-            }
-
-            return $this->refreshToken($refreshToken, $clientId);
-        } finally {
-            $this->releaseRefreshLock();
-        }
-    }
-
-    public function refreshFromCron(): void
-    {
-        if (! Auto_Blogger_Settings::isAuthenticated()) {
-            return;
-        }
-
-        $this->refreshTokenIfNeeded(self::PROACTIVE_REFRESH_WINDOW);
-    }
-
-    public static function scheduleRefresh(): void
-    {
-        if (! wp_next_scheduled(self::REFRESH_CRON_HOOK)) {
-            wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', self::REFRESH_CRON_HOOK);
-        }
-    }
-
-    public static function unscheduleRefresh(): void
-    {
-        wp_clear_scheduled_hook(self::REFRESH_CRON_HOOK);
-    }
-
-    private function refreshToken(string $refreshToken, string $clientId): bool
-    {
-        $response = wp_remote_post($this->apiBaseUrl().'/oauth/token', [
+        $base = $this->apiBaseUrl();
+        $response = wp_remote_post($base.'/oauth/token', [
             'timeout' => 30,
             'body' => [
                 'grant_type' => 'refresh_token',
@@ -164,30 +111,12 @@ final class Auto_Blogger_OAuth_Client
         ]);
 
         if (is_wp_error($response)) {
-            Auto_Blogger_Settings::appendRunLog('Token refresh failed: '.$response->get_error_message());
-
-            return $this->hasUnexpiredAccessToken();
-        }
-
-        $status = (int) wp_remote_retrieve_response_code($response);
-        $body = json_decode((string) wp_remote_retrieve_body($response), true);
-
-        if ($status === 400 || $status === 401) {
-            if ((string) (Auto_Blogger_Settings::get(fresh: true)['refresh_token'] ?? '') !== $refreshToken) {
-                return true;
-            }
-
-            $error = is_array($body) ? (string) ($body['error'] ?? '') : '';
-            Auto_Blogger_Settings::appendRunLog('Token refresh rejected ('.$status.($error !== '' ? ', '.$error : '').'). Sign in to Auto Blogger again.');
-            Auto_Blogger_Settings::clearTokens();
-
             return false;
         }
 
-        if ($status < 200 || $status >= 300 || ! is_array($body) || empty($body['access_token'])) {
-            Auto_Blogger_Settings::appendRunLog('Token refresh failed: unexpected response ('.$status.').');
-
-            return $this->hasUnexpiredAccessToken();
+        $body = json_decode((string) wp_remote_retrieve_body($response), true);
+        if (! is_array($body) || empty($body['access_token'])) {
+            return false;
         }
 
         Auto_Blogger_Settings::save([
@@ -197,50 +126,6 @@ final class Auto_Blogger_OAuth_Client
         ]);
 
         return true;
-    }
-
-    /**
-     * Take the lock with INSERT IGNORE: add_option() upserts, so it cannot tell two
-     * requests apart. A lock older than a minute is treated as abandoned.
-     */
-    private function acquireRefreshLock(): bool
-    {
-        global $wpdb;
-
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Atomic lock; the options API has no insert-if-absent.
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value < %d",
-            self::REFRESH_LOCK_KEY,
-            time() - MINUTE_IN_SECONDS,
-        ));
-
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Atomic lock; the options API has no insert-if-absent.
-        $inserted = $wpdb->query($wpdb->prepare(
-            "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %d, 'no')",
-            self::REFRESH_LOCK_KEY,
-            time(),
-        ));
-
-        return (int) $inserted === 1;
-    }
-
-    private function releaseRefreshLock(): void
-    {
-        global $wpdb;
-
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Releases the lock taken in acquireRefreshLock().
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->options} WHERE option_name = %s",
-            self::REFRESH_LOCK_KEY,
-        ));
-    }
-
-    private function hasUnexpiredAccessToken(): bool
-    {
-        $settings = Auto_Blogger_Settings::get(fresh: true);
-
-        return (string) ($settings['access_token'] ?? '') !== ''
-            && (int) ($settings['expires_at'] ?? 0) > time();
     }
 
     public function clientId(): string

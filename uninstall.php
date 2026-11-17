@@ -10,9 +10,6 @@ delete_option('auto_blogger_settings');
 delete_option('auto_blogger_run_log');
 delete_option('auto_blogger_post_map');
 delete_option('auto_blogger_post_map_ready');
-delete_option('auto_blogger_encryption_key');
-delete_option('auto_blogger_refresh_lock');
-wp_clear_scheduled_hook('auto_blogger_refresh_token');
 
 global $wpdb;
 
