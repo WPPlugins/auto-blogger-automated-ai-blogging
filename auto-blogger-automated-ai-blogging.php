@@ -4,7 +4,7 @@
  * Plugin Name:       Auto Blogger – Automated AI Blogging
  * Plugin URI:        https://auto-blogger.ai
  * Description:       Connect your Auto Blogger account and import published posts via secure webhooks.
- * Version:           1.0.34
+ * Version:           1.0.35
  * Requires at least: 6.0
  * Requires PHP:      8.1
  * Author:            Auto Blogger
@@ -19,7 +19,7 @@ if (! defined('ABSPATH')) {
     exit;
 }
 
-define('AUTO_BLOGGER_VERSION', '1.0.34');
+define('AUTO_BLOGGER_VERSION', '1.0.35');
 define('AUTO_BLOGGER_PLUGIN_FILE', __FILE__);
 define('AUTO_BLOGGER_PLUGIN_DIR', plugin_dir_path(__FILE__));
 
