@@ -27,6 +27,8 @@ final class Auto_Blogger_Plugin
         add_action('admin_menu', [new Auto_Blogger_Admin(), 'registerMenu']);
         add_action('admin_init', [new Auto_Blogger_Admin(), 'handleOAuthCallback']);
         add_action('admin_init', [new Auto_Blogger_Admin(), 'handleFormSubmit']);
+        add_action(Auto_Blogger_OAuth_Client::REFRESH_CRON_HOOK, [new Auto_Blogger_OAuth_Client(), 'refreshFromCron']);
+        add_action('init', [Auto_Blogger_OAuth_Client::class, 'scheduleRefresh']);
     }
 
     /**
@@ -50,11 +52,13 @@ final class Auto_Blogger_Plugin
 
     public static function activate(): void
     {
+        Auto_Blogger_OAuth_Client::scheduleRefresh();
         flush_rewrite_rules();
     }
 
     public static function deactivate(): void
     {
+        Auto_Blogger_OAuth_Client::unscheduleRefresh();
         flush_rewrite_rules();
     }
 }
