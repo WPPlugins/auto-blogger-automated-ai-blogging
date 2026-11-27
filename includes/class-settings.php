@@ -16,22 +16,36 @@ final class Auto_Blogger_Settings
 
     public const POST_MAP_READY_KEY = 'auto_blogger_post_map_ready';
 
+    public const ENCRYPTION_KEY_OPTION = 'auto_blogger_encryption_key';
+
     /**
      * @return array<string, mixed>
      */
-    public static function get(): array
+    public static function get(bool $fresh = false): array
     {
+        if ($fresh) {
+            wp_cache_delete(self::OPTION_KEY, 'options');
+        }
+
         $raw = get_option(self::OPTION_KEY, '');
         if (! is_string($raw) || $raw === '') {
             return self::defaults();
         }
 
-        $decoded = json_decode(self::decrypt($raw), true);
-        if (! is_array($decoded)) {
+        $decoded = self::decodeSettings(self::decrypt($raw, self::encryptionKey()));
+        if ($decoded !== null) {
+            return array_merge(self::defaults(), $decoded);
+        }
+
+        $legacyDecoded = self::decodeSettings(self::decrypt($raw, self::legacyEncryptionKey()));
+        if ($legacyDecoded === null) {
             return self::defaults();
         }
 
-        return array_merge(self::defaults(), $decoded);
+        $settings = array_merge(self::defaults(), $legacyDecoded);
+        update_option(self::OPTION_KEY, self::encrypt((string) wp_json_encode($settings)), false);
+
+        return $settings;
     }
 
     /**
@@ -40,7 +54,20 @@ final class Auto_Blogger_Settings
     public static function save(array $settings): void
     {
         $merged = array_merge(self::get(), $settings);
-        update_option(self::OPTION_KEY, self::encrypt(wp_json_encode($merged)), false);
+        update_option(self::OPTION_KEY, self::encrypt((string) wp_json_encode($merged)), false);
+    }
+
+    /**
+     * Drop the OAuth tokens but keep the website, webhook secret and import settings,
+     * so incoming webhooks keep working while the user signs in again.
+     */
+    public static function clearTokens(): void
+    {
+        self::save([
+            'access_token' => '',
+            'refresh_token' => '',
+            'expires_at' => 0,
+        ]);
     }
 
     public static function clearConnection(): void
@@ -188,15 +215,28 @@ final class Auto_Blogger_Settings
         ];
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
+    private static function decodeSettings(string $json): ?array
+    {
+        if ($json === '') {
+            return null;
+        }
+
+        $decoded = json_decode($json, true);
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
     private static function encrypt(string $value): string
     {
         if (! function_exists('openssl_encrypt')) {
             return base64_encode($value);
         }
 
-        $key = self::encryptionKey();
         $iv = random_bytes(16);
-        $cipher = openssl_encrypt($value, 'AES-256-CBC', $key, OPENSSL_RAW_DATA, $iv);
+        $cipher = openssl_encrypt($value, 'AES-256-CBC', self::encryptionKey(), OPENSSL_RAW_DATA, $iv);
 
         if ($cipher === false) {
             return base64_encode($value);
@@ -205,7 +245,7 @@ final class Auto_Blogger_Settings
         return base64_encode($iv.$cipher);
     }
 
-    private static function decrypt(string $value): string
+    private static function decrypt(string $value, string $key): string
     {
         $decoded = base64_decode($value, true);
         if ($decoded === false) {
@@ -218,12 +258,39 @@ final class Auto_Blogger_Settings
 
         $iv = substr($decoded, 0, 16);
         $cipher = substr($decoded, 16);
-        $plain = openssl_decrypt($cipher, 'AES-256-CBC', self::encryptionKey(), OPENSSL_RAW_DATA, $iv);
+        $plain = openssl_decrypt($cipher, 'AES-256-CBC', $key, OPENSSL_RAW_DATA, $iv);
 
-        return is_string($plain) ? $plain : '';
+        if (is_string($plain)) {
+            return $plain;
+        }
+
+        return $decoded;
     }
 
+    /**
+     * A key owned by the plugin, so rotating the WordPress salts in wp-config.php
+     * (which hosts and security plugins do) no longer makes the settings unreadable.
+     */
     private static function encryptionKey(): string
+    {
+        if (defined('AUTO_BLOGGER_ENCRYPTION_KEY') && (string) AUTO_BLOGGER_ENCRYPTION_KEY !== '') {
+            return hash('sha256', (string) AUTO_BLOGGER_ENCRYPTION_KEY, true);
+        }
+
+        $stored = get_option(self::ENCRYPTION_KEY_OPTION, '');
+        if (! is_string($stored) || $stored === '') {
+            $stored = bin2hex(random_bytes(32));
+            add_option(self::ENCRYPTION_KEY_OPTION, $stored, '', false);
+            $stored = (string) get_option(self::ENCRYPTION_KEY_OPTION, $stored);
+        }
+
+        return hash('sha256', $stored, true);
+    }
+
+    /**
+     * The key used up to 1.0.10, kept so existing installs can be migrated.
+     */
+    private static function legacyEncryptionKey(): string
     {
         $material = defined('AUTH_KEY') ? AUTH_KEY : 'auto-blogger-fallback-key';
 
