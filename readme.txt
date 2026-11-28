@@ -4,7 +4,7 @@ Tags: blog, content, import, publishing, webhook
 Requires at least: 6.0
 Tested up to: 7.0
 Requires PHP: 8.1
-Stable tag: 1.0.48
+Stable tag: 1.0.50
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,8 +89,8 @@ By connecting to Auto Blogger you agree to Auto Blogger's [terms of use](https:/
 
 == Changelog ==
 
-= 1.0.48 =
-* Release 1.0.48.
+= 1.0.50 =
+* Release 1.0.50.
 
 = 1.0.40 =
 * Settings no longer reset when WordPress security keys change, and connection tokens now refresh automatically in the background.
